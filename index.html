@@ -1,0 +1,2974 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TREASURE 20席ランダム席替えメーカー</title>
+  <style>
+    /* =====================================================================
+       Design Tokens & Pop Oshi-Katsu Theme (Zero External Dependencies)
+       ===================================================================== */
+    :root {
+      --bg-a: #e0f7ff;
+      --bg-b: #f3e8ff;
+      --bg-c: #fce7f3;
+      --card: #ffffff;
+      --tint: #f8fafc;
+      --ink: #0f172a;
+      --sub: #475569;
+      --muted: #64748b;
+      --sky: #0284c7;
+      --sky-deep: #0369a1;
+      --sky-bg: #e0f2fe;
+      --violet: #7c3aed;
+      --violet-bg: #ede9fe;
+      --pink: #ec4899;
+      --pink-bg: #fce7f3;
+      --amber: #d97706;
+      --amber-bg: #fef3c7;
+      --emerald: #059669;
+      --emerald-bg: #d1fae5;
+      --rose: #e11d48;
+      --rose-bg: #ffe4e6;
+      --line: #cbd5e1;
+      --line-soft: #e2e8f0;
+      --r-xl: 22px;
+      --r-lg: 16px;
+      --r-md: 12px;
+      --r-sm: 9px;
+      --shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.14);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, var(--bg-a) 0%, var(--bg-b) 50%, var(--bg-c) 100%);
+      color: var(--ink);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translate(-50%, -14px);
+      z-index: 950;
+      max-width: min(92vw, 520px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .toast-msg {
+      background: #0f172a;
+      color: #ffffff;
+      border: 1.5px solid #38bdf8;
+      border-radius: 999px;
+      padding: 9px 18px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      box-shadow: 0 12px 26px rgba(15, 23, 42, 0.28);
+      text-align: center;
+    }
+
+    /* Layout Container */
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 12px 54px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .wrap {
+        padding: 22px 20px 64px;
+        gap: 18px;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line-soft);
+      border-radius: var(--r-xl);
+      box-shadow: var(--shadow);
+      padding: 15px;
+    }
+
+    @media (min-width: 640px) {
+      .card {
+        padding: 20px 22px;
+      }
+    }
+
+    /* Buttons & Badges */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: var(--r-md);
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.84rem;
+      padding: 9px 14px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.14s ease, filter 0.16s ease, background-color 0.16s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-go {
+      background: linear-gradient(135deg, #0284c7 0%, #6366f1 55%, #ec4899 100%);
+      color: #ffffff;
+      padding: 11px 20px;
+      font-size: 0.94rem;
+      box-shadow: 0 10px 20px -8px rgba(2, 132, 199, 0.45);
+    }
+
+    .btn-go:hover {
+      filter: brightness(1.05);
+    }
+
+    .btn-sub {
+      background: var(--tint);
+      color: var(--ink);
+      border-color: var(--line);
+    }
+
+    .btn-sub:hover {
+      background: #eef2f6;
+    }
+
+    .btn-save {
+      background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+      color: #ffffff;
+    }
+
+    .btn-dark {
+      background: #0f172a;
+      color: #ffffff;
+    }
+
+    .btn-dark:hover {
+      background: #1e293b;
+    }
+
+    .btn-x {
+      background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+      color: #ffffff;
+    }
+
+    .btn-del {
+      background: var(--rose-bg);
+      color: var(--rose);
+      border-color: #fecdd3;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .b-sky {
+      background: var(--sky-bg);
+      color: var(--sky-deep);
+      border: 1px solid #bae6fd;
+    }
+
+    .b-violet {
+      background: var(--violet-bg);
+      color: #5b21b6;
+      border: 1px solid #ddd6fe;
+    }
+
+    .b-amber {
+      background: var(--amber-bg);
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+
+    .b-emerald {
+      background: var(--emerald-bg);
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    /* Header & Tabs */
+    .top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title {
+      margin: 5px 0 2px;
+      font-size: clamp(1.26rem, 3vw, 1.85rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--sub);
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .counter-pill {
+      background: var(--tint);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      padding: 9px 13px;
+      font-size: 0.82rem;
+      font-weight: 900;
+    }
+
+    .bar-divider {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line-soft);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: #f1f5f9;
+      border: 1px solid var(--line-soft);
+      border-radius: var(--r-md);
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: none;
+      border-radius: var(--r-sm);
+      padding: 7px 13px;
+      font-family: inherit;
+      font-size: 0.83rem;
+      font-weight: 800;
+      color: var(--sub);
+      cursor: pointer;
+    }
+
+    .tab.active {
+      background: #ffffff;
+      color: var(--sky-deep);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .num-dot {
+      background: var(--sky);
+      color: #ffffff;
+      font-size: 0.7rem;
+      font-weight: 900;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    /* User Name & Oshi Picker */
+    .setup-grid {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line-soft);
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 880px) {
+      .setup-grid {
+        grid-template-columns: 290px 1fr;
+        align-items: start;
+      }
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .field-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .input {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: var(--tint);
+      color: var(--ink);
+      border-radius: var(--r-sm);
+      padding: 8px 11px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .input:focus {
+      background: #ffffff;
+      border-color: var(--sky);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+    }
+
+    .oshi-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 7px;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--sky-deep);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      background: var(--tint);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-family: inherit;
+      font-size: 0.77rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .chip.on {
+      background: linear-gradient(135deg, #0284c7 0%, #7c3aed 100%);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    /* Random Highlight Banner */
+    .highlight-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(90deg, rgba(224, 242, 254, 0.78) 0%, rgba(237, 233, 254, 0.78) 52%, rgba(252, 231, 243, 0.78) 100%);
+    }
+
+    .kicker {
+      font-size: 0.7rem;
+      font-weight: 900;
+      color: var(--violet);
+      letter-spacing: 0.04em;
+    }
+
+    .highlight-msg {
+      margin: 2px 0 0;
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+
+    /* Main Grid: 20 Seats + Sidebar */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (min-width: 960px) {
+      .main-grid {
+        grid-template-columns: 1.62fr 1fr;
+      }
+    }
+
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .sec-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 900;
+    }
+
+    .sec-sub {
+      margin: 2px 0 0;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .front-tag {
+      background: linear-gradient(90deg, #0284c7 0%, #6366f1 50%, #ec4899 100%);
+      color: #ffffff;
+      text-align: center;
+      font-size: 0.76rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      padding: 7px 10px;
+      border-radius: var(--r-md);
+      margin-bottom: 10px;
+    }
+
+    .back-tag {
+      background: #f1f5f9;
+      border: 1px solid var(--line-soft);
+      color: var(--sub);
+      text-align: center;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: var(--r-md);
+      margin-top: 10px;
+    }
+
+    @keyframes popIn {
+      0% {
+        opacity: 0.5;
+        transform: scale(0.95) translateY(4px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .seats-20 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    @media (min-width: 560px) {
+      .seats-20 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .seat {
+      text-align: left;
+      font-family: inherit;
+      border: 2px solid var(--line);
+      background: #ffffff;
+      border-radius: var(--r-lg);
+      padding: 9px 10px;
+      min-height: 88px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .seat:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px -6px rgba(15, 23, 42, 0.16);
+    }
+
+    .seat.pop {
+      animation: popIn 0.28s ease both;
+    }
+
+    .seat.empty {
+      background: #f1f5f9;
+      border-color: var(--line-soft);
+    }
+
+    .seat.me {
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      border-color: var(--amber);
+    }
+
+    .seat.oshi {
+      background: linear-gradient(135deg, #e0f2fe 0%, #ede9fe 100%);
+      border-color: var(--sky);
+    }
+
+    .seat.picked {
+      outline: 3px solid var(--pink);
+      outline-offset: 1px;
+    }
+
+    .seat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .seat-code {
+      font-size: 0.72rem;
+      font-weight: 900;
+      color: var(--sub);
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--line-soft);
+      border-radius: 6px;
+      padding: 1px 6px;
+    }
+
+    .seat-tag {
+      font-size: 0.64rem;
+      font-weight: 900;
+      color: #ffffff;
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
+
+    .seat-tag.me {
+      background: #b45309;
+    }
+
+    .seat-tag.oshi {
+      background: #0369a1;
+    }
+
+    .seat-who {
+      margin-top: 6px;
+      font-size: 0.85rem;
+      font-weight: 900;
+      word-break: break-word;
+    }
+
+    .seat-hint {
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .seat-empty-lbl {
+      margin: auto 0;
+      width: 100%;
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #94a3b8;
+    }
+
+    .detail-strip {
+      margin-top: 10px;
+      background: var(--pink-bg);
+      border: 1.5px solid #fbcfe8;
+      border-radius: var(--r-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #9d174d;
+    }
+
+    /* Side Column */
+    .side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .solo-box {
+      background: var(--violet-bg);
+      border: 1px solid #ddd6fe;
+      color: #4c1d95;
+      border-radius: var(--r-md);
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .solo-box p {
+      margin: 2px 0 0;
+      font-size: 0.73rem;
+      font-weight: 600;
+    }
+
+    .nb-list {
+      border: 1px solid var(--line-soft);
+      border-radius: var(--r-md);
+      overflow: hidden;
+    }
+
+    .nb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 11px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--line-soft);
+      font-size: 0.78rem;
+    }
+
+    .nb-row:last-child {
+      border-bottom: none;
+    }
+
+    .dist-card {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: var(--r-md);
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    .dist-card:last-child {
+      margin-bottom: 0;
+    }
+
+    .dist-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.85rem;
+      font-weight: 900;
+    }
+
+    .dist-main {
+      margin-top: 4px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #0c4a6e;
+    }
+
+    .dist-sub {
+      margin-top: 2px;
+      font-size: 0.71rem;
+      font-weight: 700;
+      color: var(--sub);
+    }
+
+    /* Save, Short Link, Card Image & X Share */
+    .save-strip {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: var(--r-lg);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    @media (min-width: 820px) {
+      .save-strip {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .save-inputs {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    @media (min-width: 600px) {
+      .save-inputs {
+        flex-direction: row;
+        align-items: center;
+      }
+    }
+
+    .auto-chk {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: var(--r-sm);
+      padding: 8px 11px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .share-panel {
+      background: var(--tint);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .share-msg {
+      margin: 0;
+      font-size: 0.85rem;
+      font-weight: 800;
+      word-break: break-word;
+    }
+
+    .url-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid var(--line-soft);
+      border-radius: var(--r-sm);
+      padding: 7px 10px;
+      font-size: 0.76rem;
+    }
+
+    .url-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 800;
+      color: var(--sky-deep);
+      word-break: break-all;
+    }
+
+    .card-preview-box {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-preview-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--sub);
+    }
+
+    .card-stage {
+      width: 100%;
+      background: #f1f5f9;
+      border: 1.5px solid #bae6fd;
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 200px;
+    }
+
+    .card-img {
+      display: block;
+      width: 100%;
+      max-width: 880px;
+      height: auto;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #ffffff;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    }
+
+    .card-status {
+      margin: 0;
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--sub);
+    }
+
+    .btn-row-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 680px) {
+      .btn-row-3 {
+        grid-template-columns: 1fr 1fr 1fr;
+      }
+    }
+
+    .note-foot {
+      margin: 8px 0 0;
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    /* Saved Results Tab View */
+    .saved-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (min-width: 960px) {
+      .saved-layout {
+        grid-template-columns: 1fr 1.45fr;
+      }
+    }
+
+    .saved-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .saved-item {
+      background: #ffffff;
+      border: 2px solid var(--line-soft);
+      border-radius: var(--r-lg);
+      padding: 12px 13px;
+      cursor: pointer;
+    }
+
+    .saved-item.active {
+      background: #f0f9ff;
+      border-color: var(--sky);
+    }
+
+    .saved-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mini-grid-20 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    @media (min-width: 560px) {
+      .mini-grid-20 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .mini-cell {
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      padding: 7px 8px;
+      min-height: 58px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .mini-cell.empty {
+      background: #f1f5f9;
+      border-color: var(--line-soft);
+    }
+
+    .mini-cell.me {
+      background: var(--amber-bg);
+      border-color: var(--amber);
+    }
+
+    .mini-cell.oshi {
+      background: var(--sky-bg);
+      border-color: var(--sky);
+    }
+
+    .detail-meta {
+      margin-top: 12px;
+      background: var(--tint);
+      border: 1px solid var(--line-soft);
+      border-radius: var(--r-md);
+      padding: 11px 13px;
+      font-size: 0.79rem;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <div id="toast-msg" class="toast-msg"></div>
+  </div>
+
+  <div class="wrap">
+    <!-- Top Header & Controls -->
+    <header class="card">
+      <div class="top-row">
+        <div>
+          <span class="badge b-sky">TREASURE 10人 + 自分（11人） ／ 全20席（A1〜D5・空席9）</span>
+          <h1 class="title">TREASURE 20席ランダム席替えメーカー</h1>
+          <p class="subtitle">毎回完全ランダムで20席をシャッフル。隣席・推しとの距離・偶然生まれた配置特徴をすぐ確認できます。</p>
+        </div>
+
+        <div class="top-actions">
+          <span id="shuffle-counter" class="counter-pill">1回目</span>
+          <button id="shuffle-btn" type="button" class="btn btn-go">
+            <span>🎲</span>
+            <span>席替えする！</span>
+          </button>
+        </div>
+      </div>
+
+      <nav class="bar-divider" aria-label="画面切替">
+        <div class="tabs">
+          <button id="tab-main" type="button" class="tab active" aria-current="page">
+            <span>🪑</span>
+            <span>席替え</span>
+          </button>
+          <button id="tab-saved" type="button" class="tab">
+            <span>📌</span>
+            <span>保存済み結果</span>
+            <span id="saved-badge" class="num-dot">0</span>
+          </button>
+        </div>
+        <span id="storage-note" class="sec-sub">短縮リンク（?s=... / #s=...）＆ localStorage保存対応</span>
+      </nav>
+
+      <div class="setup-grid">
+        <div>
+          <label for="user-name-input" class="field-label">★ 自分の呼び方（初期値：自分）</label>
+          <div class="field-row">
+            <input
+              id="user-name-input"
+              type="text"
+              maxlength="12"
+              value="自分"
+              placeholder="自分"
+              class="input"
+            />
+            <button id="reset-user-name-btn" type="button" class="btn btn-sub">戻す</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="oshi-head">
+            <span class="field-label" style="margin: 0;">♡ 推し設定（10人から選択・距離を自動計算）</span>
+            <button id="clear-oshi-btn" type="button" class="link-btn">未設定にする</button>
+          </div>
+          <div id="oshi-chips" class="chips"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- View 1: Main 20-Seat Random Shuffle & Share -->
+    <main id="view-main" class="wrap" style="padding: 0; gap: 16px;">
+      <div id="restored-bar" class="card hidden" style="background: #fffbeb; border-color: #fcd34d;">
+        <div class="highlight-box" style="background: transparent; padding: 0;">
+          <div>
+            <div class="kicker" style="color: #b45309;">SHORT LINK / SAVED RESULT</div>
+            <p id="restored-text" class="highlight-msg" style="font-size: 0.86rem;"></p>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="reshuffle-now-btn" type="button" class="btn btn-go" style="padding: 8px 14px; font-size: 0.8rem;">
+              🎲 新しく席替え
+            </button>
+            <button id="hide-restored-btn" type="button" class="btn btn-sub" style="padding: 8px 12px; font-size: 0.8rem;">
+              閉じる
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <section class="card highlight-box" aria-label="ランダム配置の注目ポイント">
+        <div>
+          <div class="kicker">RANDOM OUTCOME（選択モードなし・偶然の配置特徴）</div>
+          <p id="outcome-msg" class="highlight-msg"></p>
+        </div>
+        <div id="outcome-badges" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
+      </section>
+
+      <div class="main-grid">
+        <section class="card" aria-label="20席の座席表">
+          <div class="sec-head">
+            <div>
+              <h2 class="sec-title">20席 座席表（A列〜D列 × 1〜5行）</h2>
+              <p class="sec-sub">1行目（A1〜D1）が前方、5行目（A5〜D5）が後方。クリックで詳細を表示。</p>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 5px;">
+              <span class="badge b-amber">★ 自分</span>
+              <span class="badge b-sky">♡ 推し</span>
+              <span class="badge" style="background: #f1f5f9; color: var(--muted);">空席</span>
+            </div>
+          </div>
+
+          <div class="front-tag">▲ FRONT / STAGE（1行目側） ▲</div>
+          <div id="seats-grid" class="seats-20"></div>
+          <div class="back-tag">▼ BACK（5行目側） ▼</div>
+
+          <div id="seat-detail" class="detail-strip hidden" aria-live="polite">
+            <span id="seat-detail-text"></span>
+            <button id="close-seat-detail-btn" type="button" class="btn btn-sub" style="padding: 5px 10px; font-size: 0.74rem;">
+              閉じる
+            </button>
+          </div>
+        </section>
+
+        <aside class="side-stack">
+          <section class="card" aria-label="周囲の席・隣席">
+            <div class="sec-head">
+              <h2 class="sec-title">👀 あなたの周囲・隣席</h2>
+              <span id="my-seat-pill" class="badge b-amber"></span>
+            </div>
+            <div id="neighbors-area"></div>
+          </section>
+
+          <section class="card" aria-label="登録した推しとの距離">
+            <div class="sec-head">
+              <h2 class="sec-title">📏 推しとの距離・列行差</h2>
+              <span class="badge b-violet">毎シャッフル計算</span>
+            </div>
+            <div id="distance-area"></div>
+          </section>
+        </aside>
+      </div>
+
+      <section class="card" aria-label="保存・短縮リンク・画像カード・X共有">
+        <div class="sec-head">
+          <div>
+            <h2 class="sec-title">結果保存・短縮リンク・画像カード・X共有</h2>
+            <p class="sec-sub">短い共有文＋短いリンク（`?s=...`）と、席替え結果画像カードをすぐ確認・保存・共有できます。</p>
+          </div>
+          <span id="share-len-pill" class="badge b-sky">0文字</span>
+        </div>
+
+        <div class="save-strip">
+          <div class="save-inputs">
+            <input
+              id="memo-input"
+              type="text"
+              maxlength="36"
+              placeholder="メモ（例：推しと隣！／静かな席）"
+              class="input"
+            />
+            <label class="auto-chk">
+              <input id="auto-save-chk" type="checkbox" />
+              <span>自動保存</span>
+            </label>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="save-now-btn" type="button" class="btn btn-save">
+              <span>💾</span>
+              <span>結果を保存</span>
+            </button>
+            <button id="go-saved-btn" type="button" class="btn btn-sub">
+              <span>📌 保存済み結果を見る</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="share-panel">
+          <p id="share-preview" class="share-msg"></p>
+          <div class="url-bar">
+            <span id="short-url-text" class="url-val"></span>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <button id="copy-both-btn" type="button" class="btn btn-sub" style="padding: 5px 10px; font-size: 0.74rem;">
+                📋 文＋短縮リンクをコピー
+              </button>
+              <button id="copy-url-btn" type="button" class="btn btn-sub" style="padding: 5px 10px; font-size: 0.74rem;">
+                🔗 短縮リンクのみコピー
+              </button>
+            </div>
+          </div>
+
+          <div class="card-preview-box" aria-label="席替え結果カード画像プレビュー">
+            <div class="card-preview-top">
+              <span>🖼️ 席替え結果カード画像プレビュー（20席・隣席・推し距離入り）</span>
+              <span id="card-dim-badge" class="badge b-emerald">高精細PNG</span>
+            </div>
+            <div class="card-stage">
+              <img
+                id="result-card-img"
+                class="card-img"
+                alt="TREASURE 20席ランダム席替え 結果カード画像"
+              />
+            </div>
+            <p id="card-status-msg" class="card-status">
+              画像カードを生成しました。X投稿時に「画像を保存する」で保存した画像を添付すると、写真と短文・短縮リンクを一緒に投稿できます。
+            </p>
+          </div>
+        </div>
+
+        <div class="btn-row-3">
+          <button id="save-png-btn" type="button" class="btn btn-dark">
+            <span>🖼️</span>
+            <span>画像を保存する</span>
+          </button>
+          <button id="copy-img-btn" type="button" class="btn btn-sub">
+            <span>📎</span>
+            <span>画像をコピー</span>
+          </button>
+          <a
+            id="x-share-link"
+            href="https://x.com/intent/tweet?text=TREASURE"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-x"
+          >
+            <span>𝕏</span>
+            <span>Xで共有</span>
+          </a>
+        </div>
+
+        <p class="note-foot">
+          ※ 短縮リンクは短い英数字ID（`?s=...`）のみを使うためURLが長くなりません。X上のリンクカードサムネイルは公開サーバー側のOGPメタタグで決まるため、画像も一緒に投稿したい場合は「画像を保存する」で保存してX投稿画面に添付してください。
+        </p>
+      </section>
+    </main>
+
+    <!-- View 2: Saved Results History & Detail -->
+    <section id="view-saved" class="card hidden" aria-label="保存済み席替え結果一覧">
+      <div class="sec-head" style="margin-bottom: 14px;">
+        <div>
+          <h2 class="sec-title">📌 保存済み席替え結果</h2>
+          <p class="sec-sub">保存した配置の一覧・詳細確認・短いリンク（`?s=...`）のコピー・メイン画面への復元ができます。</p>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button id="back-to-main-btn" type="button" class="btn btn-go" style="padding: 8px 14px; font-size: 0.8rem;">
+            ← 席替え画面へ戻る
+          </button>
+          <button id="clear-all-saved-btn" type="button" class="btn btn-del" style="padding: 8px 12px; font-size: 0.8rem;">
+            🗑️ 全削除
+          </button>
+        </div>
+      </div>
+
+      <div class="saved-layout">
+        <div>
+          <div style="font-size: 0.78rem; font-weight: 800; color: var(--sub); margin-bottom: 8px;">
+            保存済みリスト（<span id="saved-count-label">0</span>件）
+          </div>
+          <div id="saved-list" class="saved-list"></div>
+        </div>
+
+        <div id="saved-detail-box" class="card" style="background: var(--tint); box-shadow: none;">
+          <p class="sec-sub" style="margin: 0;">左の保存結果を選ぶと、20席の配置詳細や短いリンクが表示されます。</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+         1. Constants & TREASURE 10 Members + 20 Seats (A1-D5)
+         ===================================================================== */
+      const COLS = ["A", "B", "C", "D"]; // 4 columns (0..3)
+      const ROWS = [1, 2, 3, 4, 5];      // 5 rows: 1=front, 5=back (0..4)
+      const TOTAL_SEATS = 20;
+
+      const TREASURE_MEMBERS = [
+        { id: "HYUNSUK", name: "HYUNSUK", short: "HYUNSUK", emoji: "💎" },
+        { id: "JIHOON", name: "JIHOON", short: "JIHOON", emoji: "☀️" },
+        { id: "YOSHI", name: "YOSHI", short: "YOSHI", emoji: "🐉" },
+        { id: "JUNKYU", name: "JUNKYU", short: "JUNKYU", emoji: "🐨" },
+        { id: "YOONJAEHYUK", name: "YOONJAEHYUK", short: "JAEHYUK", emoji: "🌙" },
+        { id: "ASAHI", name: "ASAHI", short: "ASAHI", emoji: "🤖" },
+        { id: "DOYOUNG", name: "DOYOUNG", short: "DOYOUNG", emoji: "🐰" },
+        { id: "HARUTO", name: "HARUTO", short: "HARUTO", emoji: "☄️" },
+        { id: "PARKJEONGWOO", name: "PARKJEONGWOO", short: "JEONGWOO", emoji: "🐺" },
+        { id: "SOJUNGHWAN", name: "SOJUNGHWAN", short: "JUNGHWAN", emoji: "🐮" }
+      ];
+
+      const STORAGE_KEY = "treasure_20seats_short_v1";
+      const PREF_KEY = "treasure_20seats_pref_v1";
+      const BASE36 = "0123456789abcdefghijklmnopqrstuvwxyz";
+
+      /* =====================================================================
+         2. Deterministic Seeded RNG & Short ID Helpers (Short ?s=... Links)
+         ===================================================================== */
+      function sanitizeShortId(raw) {
+        if (!raw || typeof raw !== "string") return "";
+        const cleaned = raw.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+        return cleaned.slice(0, 8);
+      }
+
+      function generateShortId(length) {
+        const len = length || 5;
+        let out = "";
+        try {
+          if (window.crypto && window.crypto.getRandomValues) {
+            const arr = new Uint32Array(len);
+            window.crypto.getRandomValues(arr);
+            for (let i = 0; i < len; i++) {
+              out += BASE36[arr[i] % BASE36.length];
+            }
+            return out;
+          }
+        } catch (err) {
+          // Fallback below
+        }
+        for (let i = 0; i < len; i++) {
+          out += BASE36[Math.floor(Math.random() * BASE36.length)];
+        }
+        return out;
+      }
+
+      function seedFromShortId(shortId) {
+        const str = sanitizeShortId(shortId) || "tr20a";
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619) >>> 0;
+        }
+        return (h || 133742069) >>> 0;
+      }
+
+      function createMulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a = (a + 0x6d2b79f5) >>> 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function getCleanShortUrl(shortId) {
+        const sid = sanitizeShortId(shortId) || generateShortId(5);
+        try {
+          const loc = window.location;
+          if (loc && /^https?:$/i.test(loc.protocol) && loc.host) {
+            return loc.origin + loc.pathname + "?s=" + sid;
+          }
+        } catch (err) {
+          // Fallback below
+        }
+        return "https://treasure-seats.app/?s=" + sid;
+      }
+
+      function readShortIdFromLocation() {
+        try {
+          const searchParams = new URLSearchParams(window.location.search || "");
+          const fromSearch = sanitizeShortId(searchParams.get("s") || "");
+          if (fromSearch) return fromSearch;
+
+          const hash = (window.location.hash || "").replace(/^#/, "");
+          if (!hash) return "";
+          if (hash.indexOf("s=") === 0) {
+            return sanitizeShortId(hash.slice(2));
+          }
+          const hashParams = new URLSearchParams(hash);
+          return sanitizeShortId(hashParams.get("s") || "");
+        } catch (err) {
+          return "";
+        }
+      }
+
+      /* =====================================================================
+         3. Seat Geometry, Completely Random Shuffle & Analysis
+         ===================================================================== */
+      function indexToCoord(idx) {
+        const row = Math.floor(idx / 4); // 0..4 (1..5)
+        const col = idx % 4;            // 0..3 (A..D)
+        return {
+          idx: idx,
+          row: row,
+          col: col,
+          rowNum: row + 1,
+          colChar: COLS[col],
+          code: COLS[col] + (row + 1)
+        };
+      }
+
+      /**
+       * Completely unguided random shuffle of 10 TREASURE members + 1 user + 9 empty seats
+       * across all 20 seats. No forced spacing or selection modes—rare/distant/solo layouts
+       * happen purely by random chance.
+       */
+      function shuffleSeatsRandomly(seed) {
+        const pool = [];
+        TREASURE_MEMBERS.forEach(function (m) {
+          pool.push({ kind: "member", id: m.id, name: m.name, short: m.short, emoji: m.emoji });
+        });
+        pool.push({ kind: "user", id: "USER", name: "自分", short: "自分", emoji: "★" });
+        for (let i = 0; i < 9; i++) {
+          pool.push({ kind: "empty", id: "EMPTY_" + i, name: "空席", short: "空席", emoji: "" });
+        }
+
+        const rng = typeof seed === "number" ? createMulberry32(seed) : null;
+        for (let i = pool.length - 1; i > 0; i--) {
+          const r = rng ? rng() : Math.random();
+          const j = Math.floor(r * (i + 1));
+          const tmp = pool[i];
+          pool[i] = pool[j];
+          pool[j] = tmp;
+        }
+
+        return pool.map(function (person, idx) {
+          const coord = indexToCoord(idx);
+          return {
+            idx: idx,
+            row: coord.row,
+            col: coord.col,
+            rowNum: coord.rowNum,
+            colChar: coord.colChar,
+            code: coord.code,
+            person: person
+          };
+        });
+      }
+
+      function findSeatByPersonId(seats, personId) {
+        for (let i = 0; i < seats.length; i++) {
+          if (seats[i].person && seats[i].person.id === personId) {
+            return seats[i];
+          }
+        }
+        return null;
+      }
+
+      function getRelationLabel(dRow, dCol) {
+        if (dRow === 0 && dCol === -1) return "左隣";
+        if (dRow === 0 && dCol === 1) return "右隣";
+        if (dRow === -1 && dCol === 0) return "前の席";
+        if (dRow === 1 && dCol === 0) return "後ろの席";
+        if (dRow === -1 && dCol === -1) return "前左ナナメ";
+        if (dRow === -1 && dCol === 1) return "前右ナナメ";
+        if (dRow === 1 && dCol === -1) return "後左ナナメ";
+        if (dRow === 1 && dCol === 1) return "後右ナナメ";
+        return "周囲";
+      }
+
+      function analyzeBoard(seats, oshiId) {
+        const meSeat = findSeatByPersonId(seats, "USER") || seats[0];
+        const meCoord = indexToCoord(meSeat.idx);
+
+        const rels = [
+          { dr: 0, dc: -1 },
+          { dr: 0, dc: 1 },
+          { dr: -1, dc: 0 },
+          { dr: 1, dc: 0 },
+          { dr: -1, dc: -1 },
+          { dr: -1, dc: 1 },
+          { dr: 1, dc: -1 },
+          { dr: 1, dc: 1 }
+        ];
+
+        const surrounding = rels.map(function (rel) {
+          const nr = meCoord.row + rel.dr;
+          const nc = meCoord.col + rel.dc;
+          const label = getRelationLabel(rel.dr, rel.dc);
+          if (nr < 0 || nr >= 5 || nc < 0 || nc >= 4) {
+            return { label: label, code: "—", outOfBounds: true, seat: null };
+          }
+          const target = seats[nr * 4 + nc];
+          return {
+            label: label,
+            code: target.code,
+            outOfBounds: false,
+            seat: target
+          };
+        });
+
+        const present = surrounding.filter(function (s) {
+          return !s.outOfBounds && s.seat && s.seat.person.kind !== "empty";
+        });
+
+        const sideAndFrontBack = present.filter(function (s) {
+          return (
+            s.label === "左隣" ||
+            s.label === "右隣" ||
+            s.label === "前の席" ||
+            s.label === "後ろの席"
+          );
+        });
+
+        const isSoloAround = present.length === 0;
+        const isQuietFour = sideAndFrontBack.length === 0;
+
+        let oshiInfo = null;
+        if (oshiId) {
+          const oshiSeat = findSeatByPersonId(seats, oshiId);
+          const memberObj = TREASURE_MEMBERS.find(function (m) {
+            return m.id === oshiId;
+          });
+          if (oshiSeat && memberObj) {
+            const oCoord = indexToCoord(oshiSeat.idx);
+            const colDiff = Math.abs(meCoord.col - oCoord.col);
+            const rowDiff = Math.abs(meCoord.row - oCoord.row);
+            const manhattan = colDiff + rowDiff;
+            const chebyshev = Math.max(colDiff, rowDiff);
+            const euclid = Math.hypot(colDiff, rowDiff);
+
+            let relText = manhattan + "マス離れ";
+            if (manhattan === 1) {
+              relText = rowDiff === 0 ? "すぐ隣（1席）" : "すぐ前後（1列）";
+            } else if (chebyshev === 1) {
+              relText = "ナナメ隣（1席）";
+            }
+
+            const verticalHint =
+              oCoord.row < meCoord.row
+                ? "推しは前方"
+                : oCoord.row > meCoord.row
+                  ? "推しは後方"
+                  : "同じ列（前後差0）";
+
+            oshiInfo = {
+              id: memberObj.id,
+              name: memberObj.name,
+              short: memberObj.short,
+              code: oshiSeat.code,
+              colDiff: colDiff,
+              rowDiff: rowDiff,
+              manhattan: manhattan,
+              chebyshev: chebyshev,
+              euclid: euclid,
+              relText: relText,
+              verticalHint: verticalHint
+            };
+          }
+        }
+
+        const tags = [];
+        let comment = "";
+
+        if (isSoloAround) {
+          tags.push({ text: "周囲8席ぜんぶ空き・ソロ席", cls: "b-violet" });
+          comment = "偶然、周囲8席がすべて空席！自分のペースで過ごせる静かな配置になりました。";
+        } else if (isQuietFour) {
+          tags.push({ text: "上下左右に人がいない席", cls: "b-violet" });
+          comment = "上下左右の4席は空席（または端）で、周囲に圧迫感が少ない偶然の配置です。";
+        }
+
+        if (oshiInfo && oshiInfo.manhattan === 1) {
+          tags.push({ text: "推しと密着（1マス距離）", cls: "b-emerald" });
+          if (!comment) {
+            comment = "偶然、推しの" + oshiInfo.name + "（" + oshiInfo.code + "）と" + oshiInfo.relText + "の好位置に！";
+          }
+        } else if (oshiInfo && oshiInfo.rowDiff >= 3) {
+          tags.push({ text: "前後" + oshiInfo.rowDiff + "列差の遠距離", cls: "b-amber" });
+          if (!comment) {
+            comment = "偶然、推し（" + oshiInfo.code + "）と前後" + oshiInfo.rowDiff + "列離れた遠距離配置になりました。";
+          }
+        }
+
+        if (meCoord.row === 0 && (!oshiInfo || oshiInfo.rowDiff >= 3)) {
+          tags.push({ text: "最前列（1行目）", cls: "b-sky" });
+        } else if (meCoord.row === 4 && (!oshiInfo || oshiInfo.rowDiff >= 3)) {
+          tags.push({ text: "最後列（5行目）", cls: "b-sky" });
+        }
+
+        if (!comment) {
+          if (present.length > 0) {
+            const firstNames = present.slice(0, 2).map(function (p) {
+              return p.seat.person.name + "（" + p.label + "）";
+            });
+            comment = "周囲には " + firstNames.join("・") + " などがいます。";
+          } else {
+            comment = "20席のランダム配置が完了しました。";
+          }
+        }
+
+        if (tags.length === 0) {
+          tags.push({ text: "完全ランダム配置", cls: "b-sky" });
+        }
+
+        return {
+          myCode: meSeat.code,
+          myRow: meCoord.rowNum,
+          myCol: meCoord.colChar,
+          surrounding: surrounding,
+          present: present,
+          isSoloAround: isSoloAround,
+          isQuietFour: isQuietFour,
+          oshiInfo: oshiInfo,
+          comment: comment,
+          tags: tags
+        };
+      }
+
+      /* =====================================================================
+         4. Saved Results Storage (localStorage with safe fallback)
+         ===================================================================== */
+      let memorySaved = [];
+      let memoryPrefs = { userName: "自分", oshiId: "", autoSave: false };
+
+      function loadSavedRecords() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return memorySaved.slice();
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            memorySaved = parsed;
+            return parsed;
+          }
+        } catch (err) {
+          // Fallback to in-memory list
+        }
+        return memorySaved.slice();
+      }
+
+      function persistSavedRecords(list) {
+        memorySaved = list.slice(0, 40);
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(memorySaved));
+        } catch (err) {
+          // Ignore quota/sandbox error
+        }
+      }
+
+      function loadPrefs() {
+        try {
+          const raw = window.localStorage.getItem(PREF_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && typeof p === "object") {
+              memoryPrefs = {
+                userName: typeof p.userName === "string" && p.userName.trim() ? p.userName.trim().slice(0, 12) : "自分",
+                oshiId: typeof p.oshiId === "string" ? p.oshiId : "",
+                autoSave: Boolean(p.autoSave)
+              };
+            }
+          }
+        } catch (err) {
+          // Ignore storage error
+        }
+        return memoryPrefs;
+      }
+
+      function savePrefs(partial) {
+        memoryPrefs = Object.assign({}, memoryPrefs, partial);
+        try {
+          window.localStorage.setItem(PREF_KEY, JSON.stringify(memoryPrefs));
+        } catch (err) {
+          // Ignore storage error
+        }
+      }
+
+      function formatTimestamp(ts) {
+        const d = new Date(ts || Date.now());
+        if (Number.isNaN(d.getTime())) return "";
+        const pad = function (n) {
+          return String(n).padStart(2, "0");
+        };
+        return (
+          d.getFullYear() +
+          "/" +
+          pad(d.getMonth() + 1) +
+          "/" +
+          pad(d.getDate()) +
+          " " +
+          pad(d.getHours()) +
+          ":" +
+          pad(d.getMinutes())
+        );
+      }
+
+      /* =====================================================================
+         5. Application State
+         ===================================================================== */
+      const initialPrefs = loadPrefs();
+      const state = {
+        activeTab: "main",
+        shortId: generateShortId(5),
+        shuffleCount: 1,
+        userName: initialPrefs.userName,
+        oshiId: initialPrefs.oshiId,
+        autoSave: initialPrefs.autoSave,
+        seats: [],
+        info: null,
+        selectedSeatCode: null,
+        savedList: loadSavedRecords(),
+        selectedSavedId: null,
+        restoredBanner: "",
+        animateCards: true
+      };
+
+      function getUserLabel() {
+        const cleaned = (state.userName || "").trim();
+        return cleaned || "自分";
+      }
+
+      function syncUserLabelsInSeats() {
+        const label = getUserLabel();
+        for (let i = 0; i < state.seats.length; i++) {
+          if (state.seats[i].person && state.seats[i].person.kind === "user") {
+            state.seats[i].person.name = label;
+            state.seats[i].person.short = label;
+          }
+        }
+      }
+
+      /* =====================================================================
+         6. High-DPI Seating Card Image Generator (Canvas -> PNG DataURL & Blob)
+         ===================================================================== */
+      function roundRectPath(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function buildCardCanvas() {
+        const canvas = document.createElement("canvas");
+        const width = 1040;
+        const height = 620;
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return null;
+
+        const st = state.info || analyzeBoard(state.seats, state.oshiId);
+        const userLabel = getUserLabel();
+        const shortUrl = getCleanShortUrl(state.shortId);
+
+        // Background
+        const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+        bgGrad.addColorStop(0, "#e0f2fe");
+        bgGrad.addColorStop(0.5, "#f3e8ff");
+        bgGrad.addColorStop(1, "#fce7f3");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        // White Card Frame
+        ctx.fillStyle = "#ffffff";
+        roundRectPath(ctx, 22, 22, width - 44, height - 44, 24);
+        ctx.fill();
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Header
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 24px sans-serif";
+        ctx.fillText("TREASURE 20席ランダム席替え #" + state.shuffleCount, 46, 62);
+
+        ctx.fillStyle = "#475569";
+        ctx.font = "bold 14px sans-serif";
+        ctx.fillText("10人 + " + userLabel + "（全20席 A1-D5）  |  " + shortUrl, 46, 86);
+
+        // Stage / Front Banner
+        const stageGrad = ctx.createLinearGradient(46, 102, 594, 132);
+        stageGrad.addColorStop(0, "#0284c7");
+        stageGrad.addColorStop(0.5, "#6366f1");
+        stageGrad.addColorStop(1, "#ec4899");
+        ctx.fillStyle = stageGrad;
+        roundRectPath(ctx, 46, 102, 548, 30, 8);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("▲ FRONT / STAGE（1行目側） ▲", 320, 122);
+        ctx.textAlign = "left";
+
+        // 4x5 Seat Grid (Left Panel)
+        const gridStartX = 46;
+        const gridStartY = 142;
+        const cellW = 128;
+        const cellH = 74;
+        const gapX = 12;
+        const gapY = 8;
+
+        for (let i = 0; i < state.seats.length; i++) {
+          const seat = state.seats[i];
+          const x = gridStartX + seat.col * (cellW + gapX);
+          const y = gridStartY + seat.row * (cellH + gapY);
+          const isMe = seat.person.kind === "user";
+          const isOshi = Boolean(state.oshiId && seat.person.id === state.oshiId);
+          const isEmpty = seat.person.kind === "empty";
+
+          if (isMe) {
+            ctx.fillStyle = "#fef3c7";
+            ctx.strokeStyle = "#d97706";
+          } else if (isOshi) {
+            ctx.fillStyle = "#e0f2fe";
+            ctx.strokeStyle = "#0284c7";
+          } else if (isEmpty) {
+            ctx.fillStyle = "#f1f5f9";
+            ctx.strokeStyle = "#e2e8f0";
+          } else {
+            ctx.fillStyle = "#ffffff";
+            ctx.strokeStyle = "#cbd5e1";
+          }
+
+          ctx.lineWidth = isMe || isOshi ? 2.5 : 1.5;
+          roundRectPath(ctx, x, y, cellW, cellH, 10);
+          ctx.fill();
+          ctx.stroke();
+
+          // Seat Code
+          ctx.fillStyle = "#475569";
+          ctx.font = "bold 11px sans-serif";
+          ctx.fillText(seat.code, x + 8, y + 17);
+
+          // Role Tag
+          if (isMe || isOshi) {
+            ctx.fillStyle = isMe ? "#b45309" : "#0369a1";
+            ctx.font = "bold 10px sans-serif";
+            ctx.textAlign = "right";
+            ctx.fillText(isMe ? "★自分" : "♡推し", x + cellW - 8, y + 17);
+            ctx.textAlign = "left";
+          }
+
+          // Person Name
+          ctx.fillStyle = isEmpty ? "#94a3b8" : "#0f172a";
+          ctx.font = isEmpty ? "bold 13px sans-serif" : "bold 12px sans-serif";
+          const labelText = isEmpty ? "空席" : seat.person.short || seat.person.name;
+          ctx.fillText(labelText.slice(0, 12), x + 8, y + 48);
+        }
+
+        // Right Summary Panel
+        const rx = 614;
+        const rw = 380;
+
+        // Box 1: Your Seat & Neighbors
+        ctx.fillStyle = "#f8fafc";
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1.5;
+        roundRectPath(ctx, rx, 102, rw, 210, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 16px sans-serif";
+        ctx.fillText(userLabel + "の席：" + st.myCode, rx + 16, 130);
+
+        ctx.fillStyle = "#334155";
+        ctx.font = "bold 13px sans-serif";
+        if (st.isSoloAround) {
+          ctx.fillText("周囲8席ぜんぶ空席（静かな席）", rx + 16, 158);
+        } else if (st.present.length > 0) {
+          const lines = st.present.slice(0, 4).map(function (p) {
+            return p.label + "（" + p.code + "）：" + p.seat.person.name;
+          });
+          lines.forEach(function (ln, idx) {
+            ctx.fillText(ln.slice(0, 32), rx + 16, 158 + idx * 24);
+          });
+        } else {
+          ctx.fillText("周囲に他の人はいません", rx + 16, 158);
+        }
+
+        // Box 2: Oshi Distance & Random Feature
+        ctx.fillStyle = "#f0f9ff";
+        ctx.strokeStyle = "#bae6fd";
+        ctx.lineWidth = 1.5;
+        roundRectPath(ctx, rx, 326, rw, 250, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#0369a1";
+        ctx.font = "bold 16px sans-serif";
+        if (st.oshiInfo) {
+          ctx.fillText("推し（" + st.oshiInfo.short + "）：" + st.oshiInfo.relText, rx + 16, 356);
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "bold 13px sans-serif";
+          ctx.fillText(
+            "推し座席 " + st.oshiInfo.code + "（列差" + st.oshiInfo.colDiff + "・行差" + st.oshiInfo.rowDiff + "）",
+            rx + 16,
+            384
+          );
+          ctx.fillText(st.oshiInfo.verticalHint + "（直線約" + st.oshiInfo.euclid.toFixed(1) + "マス）", rx + 16, 408);
+        } else {
+          ctx.fillText("推し：未設定（上で10人から選択可能）", rx + 16, 356);
+          ctx.fillStyle = "#475569";
+          ctx.font = "bold 13px sans-serif";
+          ctx.fillText("推しを選ぶと毎回の距離・列行差を表示します", rx + 16, 384);
+        }
+
+        ctx.fillStyle = "#5b21b6";
+        ctx.font = "bold 13px sans-serif";
+        const commentLines = wrapCanvasText(ctx, "特徴：" + st.comment, rw - 32);
+        commentLines.slice(0, 3).forEach(function (ln, idx) {
+          ctx.fillText(ln, rx + 16, 452 + idx * 22);
+        });
+
+        ctx.fillStyle = "#64748b";
+        ctx.font = "bold 12px sans-serif";
+        ctx.fillText("#TREASURE席替え  |  " + shortUrl, rx + 16, 556);
+
+        return canvas;
+      }
+
+      function wrapCanvasText(ctx, text, maxWidth) {
+        const chars = Array.from(text || "");
+        const lines = [];
+        let current = "";
+        for (let i = 0; i < chars.length; i++) {
+          const test = current + chars[i];
+          if (ctx.measureText(test).width > maxWidth && current.length > 0) {
+            lines.push(current);
+            current = chars[i];
+          } else {
+            current = test;
+          }
+        }
+        if (current) lines.push(current);
+        return lines;
+      }
+
+      function refreshCardPreviewImage() {
+        const imgEl = document.getElementById("result-card-img");
+        const statusEl = document.getElementById("card-status-msg");
+        if (!imgEl) return;
+
+        try {
+          const canvas = buildCardCanvas();
+          if (!canvas) {
+            if (statusEl) statusEl.textContent = "Canvas描画に対応していない環境ですが、表と共有文は利用できます。";
+            return;
+          }
+          const dataUrl = canvas.toDataURL("image/png");
+          imgEl.src = dataUrl;
+          imgEl.classList.remove("hidden");
+          if (statusEl) {
+            statusEl.textContent =
+              "画像カードを更新しました（#" +
+              state.shuffleCount +
+              "・" +
+              (state.info ? state.info.myCode : "") +
+              "）。「画像を保存する」を押すか、画像を長押しして保存できます。";
+          }
+        } catch (err) {
+          if (statusEl) statusEl.textContent = "プレビュー画像の生成中にエラーが発生しました。";
+        }
+      }
+
+      let latestShareFile = null;
+      let latestShareFileKey = "";
+
+      function getCurrentShareFileName() {
+        return "treasure-20seats-" + state.shortId + "-#" + state.shuffleCount + ".png";
+      }
+
+      function getCurrentShareCacheKey() {
+        const st = state.info || analyzeBoard(state.seats, state.oshiId);
+        return [
+          state.shortId,
+          state.shuffleCount,
+          getUserLabel(),
+          state.oshiId || "",
+          st.myCode || "",
+          state.seats.map(function (s) { return s.code + ":" + (s.person ? s.person.id : ""); }).join(",")
+        ].join("|");
+      }
+
+      function canvasToPngFile(canvas, fileName) {
+        return new Promise(function (resolve) {
+          if (!canvas || typeof File === "undefined") {
+            resolve(null);
+            return;
+          }
+          if (canvas.toBlob) {
+            canvas.toBlob(function (blob) {
+              if (!blob) {
+                resolve(null);
+                return;
+              }
+              try {
+                resolve(new File([blob], fileName, { type: "image/png" }));
+              } catch (err) {
+                resolve(null);
+              }
+            }, "image/png");
+          } else {
+            try {
+              const dataUrl = canvas.toDataURL("image/png");
+              const parts = dataUrl.split(",");
+              const mime = (parts[0].match(/:(.*?);/) || [])[1] || "image/png";
+              const bin = atob(parts[1] || "");
+              const len = bin.length;
+              const bytes = new Uint8Array(len);
+              for (let i = 0; i < len; i++) {
+                bytes[i] = bin.charCodeAt(i);
+              }
+              resolve(new File([bytes], fileName, { type: mime }));
+            } catch (err) {
+              resolve(null);
+            }
+          }
+        });
+      }
+
+      function prepareShareFileInBackground() {
+        const cacheKey = getCurrentShareCacheKey();
+        if (latestShareFile && latestShareFileKey === cacheKey) {
+          return Promise.resolve(latestShareFile);
+        }
+        const canvas = buildCardCanvas();
+        const fileName = getCurrentShareFileName();
+        return canvasToPngFile(canvas, fileName).then(function (file) {
+          if (file && getCurrentShareCacheKey() === cacheKey) {
+            latestShareFile = file;
+            latestShareFileKey = cacheKey;
+          }
+          return file;
+        });
+      }
+
+      function triggerPngDownload(fileOrCanvas) {
+        const fileName = getCurrentShareFileName();
+        try {
+          if (fileOrCanvas && typeof Blob !== "undefined" && fileOrCanvas instanceof Blob && typeof URL !== "undefined" && URL.createObjectURL) {
+            const objUrl = URL.createObjectURL(fileOrCanvas);
+            const link = document.createElement("a");
+            link.download = fileName;
+            link.href = objUrl;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(function () {
+              URL.revokeObjectURL(objUrl);
+            }, 1500);
+            showToast("席替え画像（PNG）を保存しました！");
+            return;
+          }
+
+          const canvas = fileOrCanvas && typeof fileOrCanvas.toDataURL === "function" ? fileOrCanvas : buildCardCanvas();
+          if (!canvas) {
+            showToast("画像を生成できませんでした");
+            return;
+          }
+          const url = canvas.toDataURL("image/png");
+          const link = document.createElement("a");
+          link.download = fileName;
+          link.href = url;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          showToast("席替え画像（PNG）を保存しました！");
+        } catch (err) {
+          showToast("画像保存に失敗しました");
+        }
+      }
+
+      function canShareImageFile(file) {
+        if (!file || typeof navigator === "undefined" || typeof navigator.share !== "function") {
+          return false;
+        }
+        try {
+          if (typeof navigator.canShare === "function") {
+            return Boolean(navigator.canShare({ files: [file] }));
+          }
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function invokeNativeFileShare(file) {
+        return navigator
+          .share({ files: [file] })
+          .then(function () {
+            showToast("共有シートを開きました");
+          })
+          .catch(function (err) {
+            if (err && err.name === "AbortError") {
+              return;
+            }
+            triggerPngDownload(file);
+          });
+      }
+
+      function downloadCardPng() {
+        const cacheKey = getCurrentShareCacheKey();
+        const readyFile = latestShareFile && latestShareFileKey === cacheKey ? latestShareFile : null;
+
+        if (readyFile && canShareImageFile(readyFile)) {
+          invokeNativeFileShare(readyFile);
+          return;
+        }
+
+        const canvas = buildCardCanvas();
+        if (!canvas) {
+          showToast("画像を生成できませんでした");
+          return;
+        }
+
+        canvasToPngFile(canvas, getCurrentShareFileName()).then(function (file) {
+          if (file) {
+            latestShareFile = file;
+            latestShareFileKey = cacheKey;
+          }
+          if (file && canShareImageFile(file)) {
+            invokeNativeFileShare(file);
+          } else {
+            triggerPngDownload(file || canvas);
+          }
+        });
+      }
+
+      function copyCardImageToClipboard() {
+        const canvas = buildCardCanvas();
+        if (!canvas || !canvas.toBlob || !navigator.clipboard || typeof ClipboardItem === "undefined") {
+          downloadCardPng();
+          showToast("画像コピー非対応のためPNGを保存しました");
+          return;
+        }
+        canvas.toBlob(function (blob) {
+          if (!blob) {
+            downloadCardPng();
+            return;
+          }
+          const item = new ClipboardItem({ "image/png": blob });
+          navigator.clipboard
+            .write([item])
+            .then(function () {
+              showToast("席替え画像をクリップボードにコピーしました！");
+            })
+            .catch(function () {
+              downloadCardPng();
+              showToast("PNG画像をダウンロードしました");
+            });
+        }, "image/png");
+      }
+
+      /* =====================================================================
+         7. Short Share Text & Clean Short Link Builder
+         ===================================================================== */
+      function buildShortShareText() {
+        const st = state.info || analyzeBoard(state.seats, state.oshiId);
+        const who = getUserLabel();
+        const nb = st.isSoloAround
+          ? " 周囲空き"
+          : st.present.length > 0
+            ? " 隣:" + (st.present[0].seat.person.short || st.present[0].seat.person.name)
+            : "";
+        const oshi = st.oshiInfo
+          ? " ♡" + st.oshiInfo.short + ":" + st.oshiInfo.relText
+          : "";
+
+        let body = "🪑 TREASURE席替え#" + state.shuffleCount + " " + who + " " + st.myCode + nb + oshi;
+        if (body.length > 86) {
+          body = body.slice(0, 83) + "…";
+        }
+        return body + " #TREASURE席替え";
+      }
+
+      function copyToClipboard(text, okMessage) {
+        if (!text) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard
+            .writeText(text)
+            .then(function () {
+              showToast(okMessage);
+            })
+            .catch(function () {
+              fallbackCopy(text, okMessage);
+            });
+        } else {
+          fallbackCopy(text, okMessage);
+        }
+      }
+
+      function fallbackCopy(text, okMessage) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          showToast(okMessage);
+        } catch (err) {
+          showToast("コピーに失敗しました");
+        }
+      }
+
+      /* =====================================================================
+         8. Rendering Functions
+         ===================================================================== */
+      let toastTimer = null;
+      function showToast(msg) {
+        const box = document.getElementById("toast");
+        const txt = document.getElementById("toast-msg");
+        if (!box || !txt) return;
+        txt.textContent = msg;
+        box.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          box.classList.remove("show");
+        }, 2400);
+      }
+
+      function renderHeaderControls() {
+        const counterEl = document.getElementById("shuffle-counter");
+        const nameInput = document.getElementById("user-name-input");
+        const autoChk = document.getElementById("auto-save-chk");
+        const savedBadge = document.getElementById("saved-badge");
+
+        if (counterEl) counterEl.textContent = state.shuffleCount + "回目";
+        if (nameInput && document.activeElement !== nameInput) {
+          nameInput.value = state.userName;
+        }
+        if (autoChk) autoChk.checked = Boolean(state.autoSave);
+        if (savedBadge) savedBadge.textContent = String(state.savedList.length);
+
+        const chipsWrap = document.getElementById("oshi-chips");
+        if (chipsWrap) {
+          chipsWrap.innerHTML = "";
+          TREASURE_MEMBERS.forEach(function (m) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "chip" + (state.oshiId === m.id ? " on" : "");
+            btn.textContent = m.emoji + " " + m.name;
+            btn.addEventListener("click", function () {
+              state.oshiId = state.oshiId === m.id ? "" : m.id;
+              savePrefs({ oshiId: state.oshiId });
+              recomputeAndRender(false);
+              showToast(state.oshiId ? "推しを「" + m.name + "」に設定しました" : "推し設定を解除しました");
+            });
+            chipsWrap.appendChild(btn);
+          });
+        }
+      }
+
+      function renderOutcomeBanner() {
+        const st = state.info;
+        const msgEl = document.getElementById("outcome-msg");
+        const badgesEl = document.getElementById("outcome-badges");
+        if (!st || !msgEl || !badgesEl) return;
+
+        msgEl.textContent = st.comment;
+        badgesEl.innerHTML = "";
+        st.tags.forEach(function (t) {
+          const span = document.createElement("span");
+          span.className = "badge " + t.cls;
+          span.textContent = t.text;
+          badgesEl.appendChild(span);
+        });
+      }
+
+      function renderSeatsGrid() {
+        const grid = document.getElementById("seats-grid");
+        if (!grid) return;
+        grid.innerHTML = "";
+
+        state.seats.forEach(function (seat) {
+          const isMe = seat.person.kind === "user";
+          const isOshi = Boolean(state.oshiId && seat.person.id === state.oshiId);
+          const isEmpty = seat.person.kind === "empty";
+          const isPicked = state.selectedSeatCode === seat.code;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className =
+            "seat" +
+            (isMe ? " me" : isOshi ? " oshi" : isEmpty ? " empty" : "") +
+            (isPicked ? " picked" : "") +
+            (state.animateCards ? " pop" : "");
+
+          const topDiv = document.createElement("div");
+          topDiv.className = "seat-top";
+
+          const codeSpan = document.createElement("span");
+          codeSpan.className = "seat-code";
+          codeSpan.textContent = seat.code;
+          topDiv.appendChild(codeSpan);
+
+          if (isMe) {
+            const tag = document.createElement("span");
+            tag.className = "seat-tag me";
+            tag.textContent = "★" + getUserLabel();
+            topDiv.appendChild(tag);
+          } else if (isOshi) {
+            const tag = document.createElement("span");
+            tag.className = "seat-tag oshi";
+            tag.textContent = "♡推し";
+            topDiv.appendChild(tag);
+          }
+
+          btn.appendChild(topDiv);
+
+          if (isEmpty) {
+            const emptyLbl = document.createElement("div");
+            emptyLbl.className = "seat-empty-lbl";
+            emptyLbl.textContent = "空席";
+            btn.appendChild(emptyLbl);
+          } else {
+            const whoDiv = document.createElement("div");
+            whoDiv.className = "seat-who";
+            whoDiv.textContent = (seat.person.emoji ? seat.person.emoji + " " : "") + seat.person.name;
+            btn.appendChild(whoDiv);
+
+            const hintDiv = document.createElement("div");
+            hintDiv.className = "seat-hint";
+            hintDiv.textContent = isMe ? getUserLabel() + "の座席" : seat.rowNum + "行目・" + seat.colChar + "列";
+            btn.appendChild(hintDiv);
+          }
+
+          btn.addEventListener("click", function () {
+            state.selectedSeatCode = state.selectedSeatCode === seat.code ? null : seat.code;
+            renderSeatsGrid();
+            renderSeatDetailStrip();
+          });
+
+          grid.appendChild(btn);
+        });
+      }
+
+      function renderSeatDetailStrip() {
+        const strip = document.getElementById("seat-detail");
+        const txt = document.getElementById("seat-detail-text");
+        if (!strip || !txt) return;
+
+        if (!state.selectedSeatCode) {
+          strip.classList.add("hidden");
+          return;
+        }
+        const seat = state.seats.find(function (s) {
+          return s.code === state.selectedSeatCode;
+        });
+        if (!seat) {
+          strip.classList.add("hidden");
+          return;
+        }
+
+        const meSeat = findSeatByPersonId(state.seats, "USER") || state.seats[0];
+        const dist = Math.abs(seat.col - meSeat.col) + Math.abs(seat.row - meSeat.row);
+        const who = seat.person.kind === "empty" ? "空席" : seat.person.name;
+        const extra = seat.person.kind === "user" ? "（" + getUserLabel() + "の席）" : "／" + getUserLabel() + "から" + dist + "マス";
+        txt.textContent = seat.code + "（" + seat.rowNum + "行目・" + seat.colChar + "列）：" + who + extra;
+        strip.classList.remove("hidden");
+      }
+
+      function renderNeighborsPanel() {
+        const st = state.info;
+        const pill = document.getElementById("my-seat-pill");
+        const area = document.getElementById("neighbors-area");
+        if (!st || !pill || !area) return;
+
+        pill.textContent = st.myCode + "（" + st.myRow + "行目・" + st.myCol + "列）";
+        area.innerHTML = "";
+
+        if (st.isSoloAround) {
+          const solo = document.createElement("div");
+          solo.className = "solo-box";
+          solo.innerHTML =
+            "<div>✨ 周囲8席ぜんぶ空席（ソロ・静かな席）</div><p>近くに誰も座っていない偶然の配置です。</p>";
+          area.appendChild(solo);
+        } else if (st.isQuietFour) {
+          const quiet = document.createElement("div");
+          quiet.className = "solo-box";
+          quiet.innerHTML =
+            "<div>🌿 上下左右に人がいません</div><p>前後の隣席が空いていて、比較的ゆとりある配置です。</p>";
+          area.appendChild(quiet);
+        }
+
+        const list = document.createElement("div");
+        list.className = "nb-list";
+
+        st.surrounding.forEach(function (item) {
+          const row = document.createElement("div");
+          row.className = "nb-row";
+
+          const left = document.createElement("span");
+          left.style.fontWeight = "800";
+          left.textContent = item.label + (item.outOfBounds ? "" : "（" + item.code + "）");
+
+          const right = document.createElement("span");
+          right.style.fontWeight = "800";
+          if (item.outOfBounds) {
+            right.style.color = "#94a3b8";
+            right.textContent = "席なし（端）";
+          } else if (item.seat.person.kind === "empty") {
+            right.style.color = "#94a3b8";
+            right.textContent = "空席";
+          } else {
+            const isOshi = Boolean(state.oshiId && item.seat.person.id === state.oshiId);
+            right.style.color = isOshi ? "#0369a1" : "#0f172a";
+            right.textContent = (isOshi ? "♡ " : "") + item.seat.person.name;
+          }
+
+          row.appendChild(left);
+          row.appendChild(right);
+          list.appendChild(row);
+        });
+
+        area.appendChild(list);
+      }
+
+      function renderDistancePanel() {
+        const st = state.info;
+        const area = document.getElementById("distance-area");
+        if (!st || !area) return;
+
+        area.innerHTML = "";
+        if (!st.oshiInfo) {
+          const box = document.createElement("div");
+          box.className = "dist-card";
+          box.innerHTML =
+            '<div class="dist-top"><span>推しが未設定です</span><span class="badge b-sky">任意</span></div>' +
+            '<div class="dist-sub">上のボタンから10人から推しを選ぶと、毎回のシャッフルで距離・列差・行差を計算します。</div>';
+          area.appendChild(box);
+          return;
+        }
+
+        const oi = st.oshiInfo;
+        const card = document.createElement("div");
+        card.className = "dist-card";
+        card.innerHTML =
+          '<div class="dist-top"><span>♡ ' +
+          oi.name +
+          '</span><span class="badge b-sky">' +
+          oi.code +
+          "席</span></div>" +
+          '<div class="dist-main">' +
+          getUserLabel() +
+          "（" +
+          st.myCode +
+          "）から <strong>" +
+          oi.relText +
+          "</strong>（" +
+          oi.verticalHint +
+          "）</div>" +
+          '<div class="dist-sub">列差：' +
+          oi.colDiff +
+          "列 ／ 行差：前後" +
+          oi.rowDiff +
+          "行 ／ 直線約" +
+          oi.euclid.toFixed(1) +
+          "マス</div>";
+        area.appendChild(card);
+      }
+
+      function renderShareAndCardSection() {
+        const shareText = buildShortShareText();
+        const shortUrl = getCleanShortUrl(state.shortId);
+        const combined = shareText + " " + shortUrl;
+
+        const msgEl = document.getElementById("share-preview");
+        const urlEl = document.getElementById("short-url-text");
+        const lenEl = document.getElementById("share-len-pill");
+        const xBtn = document.getElementById("x-share-link");
+
+        if (msgEl) msgEl.textContent = combined;
+        if (urlEl) urlEl.textContent = shortUrl;
+        if (lenEl) lenEl.textContent = combined.length + "文字";
+
+        if (xBtn) {
+          xBtn.href =
+            "https://x.com/intent/tweet?text=" +
+            encodeURIComponent(shareText) +
+            "&url=" +
+            encodeURIComponent(shortUrl);
+        }
+
+        refreshCardPreviewImage();
+      }
+
+      function renderRestoredBanner() {
+        const bar = document.getElementById("restored-bar");
+        const txt = document.getElementById("restored-text");
+        if (!bar || !txt) return;
+
+        if (state.restoredBanner) {
+          txt.textContent = state.restoredBanner;
+          bar.classList.remove("hidden");
+        } else {
+          bar.classList.add("hidden");
+        }
+      }
+
+      function renderSavedTabView() {
+        const countLbl = document.getElementById("saved-count-label");
+        const listEl = document.getElementById("saved-list");
+        const detailEl = document.getElementById("saved-detail-box");
+        if (!countLbl || !listEl || !detailEl) return;
+
+        countLbl.textContent = String(state.savedList.length);
+        listEl.innerHTML = "";
+
+        if (state.savedList.length === 0) {
+          listEl.innerHTML =
+            '<div class="card" style="box-shadow:none;"><p class="sec-sub" style="margin:0;">まだ保存された席替え結果がありません。「結果を保存」から保存できます。</p></div>';
+          detailEl.innerHTML = '<p class="sec-sub" style="margin:0;">保存された結果を選ぶと詳細が表示されます。</p>';
+          return;
+        }
+
+        if (!state.selectedSavedId || !state.savedList.some(function (r) { return r.id === state.selectedSavedId; })) {
+          state.selectedSavedId = state.savedList[0].id;
+        }
+
+        state.savedList.forEach(function (rec) {
+          const item = document.createElement("div");
+          item.className = "saved-item" + (rec.id === state.selectedSavedId ? " active" : "");
+
+          const top = document.createElement("div");
+          top.className = "saved-item-top";
+
+          const title = document.createElement("div");
+          title.style.fontWeight = "900";
+          title.style.fontSize = "0.86rem";
+          title.textContent =
+            "#" + rec.shuffleCount + " ・ " + (rec.userName || "自分") + " " + rec.myCode + (rec.memo ? " ／ " + rec.memo : "");
+
+          const badge = document.createElement("span");
+          badge.className = "badge b-sky";
+          badge.textContent = rec.shortId;
+
+          top.appendChild(title);
+          top.appendChild(badge);
+
+          const meta = document.createElement("div");
+          meta.className = "sec-sub";
+          meta.style.marginTop = "4px";
+          meta.textContent =
+            formatTimestamp(rec.savedAt) +
+            (rec.oshiSummary ? " ・ " + rec.oshiSummary : "") +
+            " ・ " +
+            rec.neighborSummary;
+
+          item.appendChild(top);
+          item.appendChild(meta);
+          item.addEventListener("click", function () {
+            state.selectedSavedId = rec.id;
+            renderSavedTabView();
+          });
+          listEl.appendChild(item);
+        });
+
+        const activeRec = state.savedList.find(function (r) {
+          return r.id === state.selectedSavedId;
+        });
+        if (!activeRec) return;
+
+        const recUrl = getCleanShortUrl(activeRec.shortId);
+        detailEl.innerHTML = "";
+
+        const head = document.createElement("div");
+        head.className = "sec-head";
+        head.innerHTML =
+          '<div><h3 class="sec-title">#' +
+          activeRec.shuffleCount +
+          " の保存詳細（" +
+          activeRec.shortId +
+          '）</h3><p class="sec-sub">' +
+          formatTimestamp(activeRec.savedAt) +
+          "</p></div>";
+
+        const actionGroup = document.createElement("div");
+        actionGroup.style.display = "flex";
+        actionGroup.style.gap = "6px";
+        actionGroup.style.flexWrap = "wrap";
+
+        const loadBtn = document.createElement("button");
+        loadBtn.type = "button";
+        loadBtn.className = "btn btn-go";
+        loadBtn.style.padding = "7px 12px";
+        loadBtn.style.fontSize = "0.78rem";
+        loadBtn.textContent = "席替え画面に開く";
+        loadBtn.addEventListener("click", function () {
+          applySavedRecordToMain(activeRec);
+          switchTab("main");
+          showToast("保存結果 #" + activeRec.shuffleCount + " を表示しました");
+        });
+
+        const copyLinkBtn = document.createElement("button");
+        copyLinkBtn.type = "button";
+        copyLinkBtn.className = "btn btn-sub";
+        copyLinkBtn.style.padding = "7px 11px";
+        copyLinkBtn.style.fontSize = "0.78rem";
+        copyLinkBtn.textContent = "短縮リンクをコピー";
+        copyLinkBtn.addEventListener("click", function () {
+          copyToClipboard(recUrl, "短縮リンクをコピーしました！");
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-del";
+        delBtn.style.padding = "7px 11px";
+        delBtn.style.fontSize = "0.78rem";
+        delBtn.textContent = "削除";
+        delBtn.addEventListener("click", function () {
+          state.savedList = state.savedList.filter(function (x) {
+            return x.id !== activeRec.id;
+          });
+          persistSavedRecords(state.savedList);
+          renderHeaderControls();
+          renderSavedTabView();
+          showToast("保存結果を削除しました");
+        });
+
+        actionGroup.appendChild(loadBtn);
+        actionGroup.appendChild(copyLinkBtn);
+        actionGroup.appendChild(delBtn);
+        head.appendChild(actionGroup);
+        detailEl.appendChild(head);
+
+        const miniGrid = document.createElement("div");
+        miniGrid.className = "mini-grid-20";
+
+        (activeRec.seats || []).forEach(function (s) {
+          const isMe = s.person && s.person.kind === "user";
+          const isOshi = Boolean(activeRec.oshiId && s.person && s.person.id === activeRec.oshiId);
+          const isEmpty = !s.person || s.person.kind === "empty";
+
+          const cell = document.createElement("div");
+          cell.className =
+            "mini-cell" + (isMe ? " me" : isOshi ? " oshi" : isEmpty ? " empty" : "");
+
+          const cTop = document.createElement("div");
+          cTop.style.display = "flex";
+          cTop.style.justifyContent = "space-between";
+          cTop.style.fontSize = "0.68rem";
+          cTop.style.fontWeight = "800";
+          cTop.textContent = s.code + (isMe ? " ★自分" : isOshi ? " ♡推し" : "");
+
+          const cName = document.createElement("div");
+          cName.style.fontSize = "0.76rem";
+          cName.style.fontWeight = "900";
+          cName.style.color = isEmpty ? "#94a3b8" : "#0f172a";
+          cName.textContent = isEmpty ? "空席" : s.person.short || s.person.name;
+
+          cell.appendChild(cTop);
+          cell.appendChild(cName);
+          miniGrid.appendChild(cell);
+        });
+        detailEl.appendChild(miniGrid);
+
+        const metaBox = document.createElement("div");
+        metaBox.className = "detail-meta";
+        metaBox.innerHTML =
+          "<div><strong>短いリンク：</strong><span class='url-val'>" +
+          recUrl +
+          "</span></div>" +
+          "<div><strong>周囲・隣席：</strong>" +
+          activeRec.neighborSummary +
+          "</div>" +
+          "<div><strong>推し距離：</strong>" +
+          (activeRec.oshiSummary || "未設定") +
+          "</div>" +
+          "<div><strong>特徴：</strong>" +
+          activeRec.comment +
+          "</div>" +
+          (activeRec.memo ? "<div><strong>メモ：</strong>" + activeRec.memo + "</div>" : "");
+        detailEl.appendChild(metaBox);
+      }
+
+      function switchTab(tabName) {
+        state.activeTab = tabName === "saved" ? "saved" : "main";
+        const mainView = document.getElementById("view-main");
+        const savedView = document.getElementById("view-saved");
+        const tabMain = document.getElementById("tab-main");
+        const tabSaved = document.getElementById("tab-saved");
+
+        if (state.activeTab === "saved") {
+          if (mainView) mainView.classList.add("hidden");
+          if (savedView) savedView.classList.remove("hidden");
+          if (tabMain) {
+            tabMain.classList.remove("active");
+            tabMain.removeAttribute("aria-current");
+          }
+          if (tabSaved) {
+            tabSaved.classList.add("active");
+            tabSaved.setAttribute("aria-current", "page");
+          }
+          renderSavedTabView();
+        } else {
+          if (mainView) mainView.classList.remove("hidden");
+          if (savedView) savedView.classList.add("hidden");
+          if (tabMain) {
+            tabMain.classList.add("active");
+            tabMain.setAttribute("aria-current", "page");
+          }
+          if (tabSaved) {
+            tabSaved.classList.remove("active");
+            tabSaved.removeAttribute("aria-current");
+          }
+          renderShareAndCardSection();
+        }
+      }
+
+      /* =====================================================================
+         9. Save, Restore & Shuffle Actions
+         ===================================================================== */
+      function buildNeighborSummary(st) {
+        if (st.isSoloAround) return "周囲8席ぜんぶ空席";
+        if (st.present.length === 0) return "周囲に他の人なし";
+        return st.present
+          .slice(0, 3)
+          .map(function (p) {
+            return p.seat.person.name + "（" + p.label + "・" + p.code + "）";
+          })
+          .join("、");
+      }
+
+      function saveCurrentResult(customMemo, isAuto) {
+        const st = state.info || analyzeBoard(state.seats, state.oshiId);
+        const memoInput = document.getElementById("memo-input");
+        const memo =
+          typeof customMemo === "string"
+            ? customMemo.trim().slice(0, 36)
+            : memoInput
+              ? memoInput.value.trim().slice(0, 36)
+              : "";
+
+        const record = {
+          id: state.shortId + "_" + state.shuffleCount,
+          shortId: state.shortId,
+          shuffleCount: state.shuffleCount,
+          savedAt: Date.now(),
+          userName: getUserLabel(),
+          oshiId: state.oshiId,
+          myCode: st.myCode,
+          neighborSummary: buildNeighborSummary(st),
+          oshiSummary: st.oshiInfo ? st.oshiInfo.name + "：" + st.oshiInfo.relText : "未設定",
+          comment: st.comment,
+          memo: memo,
+          seats: state.seats.map(function (s) {
+            return {
+              idx: s.idx,
+              row: s.row,
+              col: s.col,
+              rowNum: s.rowNum,
+              colChar: s.colChar,
+              code: s.code,
+              person: Object.assign({}, s.person)
+            };
+          })
+        };
+
+        const filtered = state.savedList.filter(function (r) {
+          return r.id !== record.id;
+        });
+        filtered.unshift(record);
+        state.savedList = filtered.slice(0, 40);
+        state.selectedSavedId = record.id;
+        persistSavedRecords(state.savedList);
+        renderHeaderControls();
+        if (state.activeTab === "saved") {
+          renderSavedTabView();
+        }
+        if (!isAuto) {
+          showToast("結果を保存しました（短縮ID: " + state.shortId + "）");
+        }
+      }
+
+      function applySavedRecordToMain(rec) {
+        if (!rec || !Array.isArray(rec.seats) || rec.seats.length !== TOTAL_SEATS) return;
+        state.shortId = sanitizeShortId(rec.shortId) || generateShortId(5);
+        state.shuffleCount = rec.shuffleCount || 1;
+        if (rec.userName) {
+          state.userName = rec.userName.slice(0, 12);
+          savePrefs({ userName: state.userName });
+        }
+        if (typeof rec.oshiId === "string") {
+          state.oshiId = rec.oshiId;
+          savePrefs({ oshiId: state.oshiId });
+        }
+        state.seats = rec.seats.map(function (s, idx) {
+          const coord = indexToCoord(idx);
+          return {
+            idx: idx,
+            row: coord.row,
+            col: coord.col,
+            rowNum: coord.rowNum,
+            colChar: coord.colChar,
+            code: coord.code,
+            person: Object.assign({}, s.person)
+          };
+        });
+        syncUserLabelsInSeats();
+        state.selectedSeatCode = null;
+        state.restoredBanner =
+          "保存結果 #" + state.shuffleCount + "（短縮ID: " + state.shortId + "・自分 " + (rec.myCode || "") + "）を表示中です。";
+        recomputeAndRender(true);
+      }
+
+      function recomputeAndRender(animate) {
+        state.animateCards = Boolean(animate);
+        syncUserLabelsInSeats();
+        state.info = analyzeBoard(state.seats, state.oshiId);
+        renderHeaderControls();
+        renderOutcomeBanner();
+        renderSeatsGrid();
+        renderSeatDetailStrip();
+        renderNeighborsPanel();
+        renderDistancePanel();
+        renderRestoredBanner();
+        renderShareAndCardSection();
+        prepareShareFileInBackground();
+      }
+
+      function runNewShuffle(incrementCount) {
+        if (incrementCount) {
+          state.shuffleCount += 1;
+        }
+        state.shortId = generateShortId(5);
+        state.selectedSeatCode = null;
+        state.restoredBanner = "";
+        state.seats = shuffleSeatsRandomly(null);
+        recomputeAndRender(true);
+
+        if (state.autoSave) {
+          saveCurrentResult("", true);
+        }
+      }
+
+      function restoreFromShortId(shortId) {
+        const sid = sanitizeShortId(shortId);
+        if (!sid) return false;
+
+        const matched = state.savedList.find(function (r) {
+          return sanitizeShortId(r.shortId) === sid;
+        });
+        if (matched) {
+          applySavedRecordToMain(matched);
+          return true;
+        }
+
+        state.shortId = sid;
+        state.seats = shuffleSeatsRandomly(seedFromShortId(sid));
+        state.selectedSeatCode = null;
+        const st = analyzeBoard(state.seats, state.oshiId);
+        state.restoredBanner =
+          "短縮リンク（?s=" + sid + "）から20席配置を読み込みました（自分：" + st.myCode + "）。";
+        recomputeAndRender(true);
+        return true;
+      }
+
+      /* =====================================================================
+         10. Event Wiring & Initial Boot
+         ===================================================================== */
+      function bindEvents() {
+        const shuffleBtn = document.getElementById("shuffle-btn");
+        const reshuffleNowBtn = document.getElementById("reshuffle-now-btn");
+        const hideRestoredBtn = document.getElementById("hide-restored-btn");
+
+        if (shuffleBtn) {
+          shuffleBtn.addEventListener("click", function () {
+            runNewShuffle(true);
+            showToast("#" + state.shuffleCount + " ランダム席替え完了！");
+          });
+        }
+
+        if (reshuffleNowBtn) {
+          reshuffleNowBtn.addEventListener("click", function () {
+            runNewShuffle(true);
+            showToast("新しく #" + state.shuffleCount + " に席替えしました！");
+          });
+        }
+
+        if (hideRestoredBtn) {
+          hideRestoredBtn.addEventListener("click", function () {
+            state.restoredBanner = "";
+            renderRestoredBanner();
+          });
+        }
+
+        const nameInput = document.getElementById("user-name-input");
+        const resetNameBtn = document.getElementById("reset-user-name-btn");
+        const clearOshiBtn = document.getElementById("clear-oshi-btn");
+
+        if (nameInput) {
+          nameInput.addEventListener("input", function (e) {
+            state.userName = (e.target.value || "").slice(0, 12);
+            savePrefs({ userName: getUserLabel() });
+            recomputeAndRender(false);
+          });
+        }
+
+        if (resetNameBtn) {
+          resetNameBtn.addEventListener("click", function () {
+            state.userName = "自分";
+            if (nameInput) nameInput.value = "自分";
+            savePrefs({ userName: "自分" });
+            recomputeAndRender(false);
+            showToast("呼び方を「自分」に戻しました");
+          });
+        }
+
+        if (clearOshiBtn) {
+          clearOshiBtn.addEventListener("click", function () {
+            state.oshiId = "";
+            savePrefs({ oshiId: "" });
+            recomputeAndRender(false);
+            showToast("推し設定を解除しました");
+          });
+        }
+
+        const closeDetailBtn = document.getElementById("close-seat-detail-btn");
+        if (closeDetailBtn) {
+          closeDetailBtn.addEventListener("click", function () {
+            state.selectedSeatCode = null;
+            renderSeatsGrid();
+            renderSeatDetailStrip();
+          });
+        }
+
+        const saveNowBtn = document.getElementById("save-now-btn");
+        const autoSaveChk = document.getElementById("auto-save-chk");
+        const goSavedBtn = document.getElementById("go-saved-btn");
+        const backMainBtn = document.getElementById("back-to-main-btn");
+        const clearAllSavedBtn = document.getElementById("clear-all-saved-btn");
+        const tabMain = document.getElementById("tab-main");
+        const tabSaved = document.getElementById("tab-saved");
+
+        if (saveNowBtn) {
+          saveNowBtn.addEventListener("click", function () {
+            saveCurrentResult(undefined, false);
+          });
+        }
+
+        if (autoSaveChk) {
+          autoSaveChk.addEventListener("change", function (e) {
+            state.autoSave = Boolean(e.target.checked);
+            savePrefs({ autoSave: state.autoSave });
+            if (state.autoSave) {
+              saveCurrentResult("", true);
+              showToast("シャッフルごとの自動保存をONにしました");
+            } else {
+              showToast("自動保存をOFFにしました");
+            }
+          });
+        }
+
+        if (goSavedBtn) {
+          goSavedBtn.addEventListener("click", function () {
+            switchTab("saved");
+          });
+        }
+
+        if (backMainBtn) {
+          backMainBtn.addEventListener("click", function () {
+            switchTab("main");
+          });
+        }
+
+        if (clearAllSavedBtn) {
+          clearAllSavedBtn.addEventListener("click", function () {
+            state.savedList = [];
+            state.selectedSavedId = null;
+            persistSavedRecords([]);
+            renderHeaderControls();
+            renderSavedTabView();
+            showToast("保存済み結果をすべて削除しました");
+          });
+        }
+
+        if (tabMain) {
+          tabMain.addEventListener("click", function () {
+            switchTab("main");
+          });
+        }
+
+        if (tabSaved) {
+          tabSaved.addEventListener("click", function () {
+            switchTab("saved");
+          });
+        }
+
+        const copyBothBtn = document.getElementById("copy-both-btn");
+        const copyUrlBtn = document.getElementById("copy-url-btn");
+        const savePngBtn = document.getElementById("save-png-btn");
+        const copyImgBtn = document.getElementById("copy-img-btn");
+
+        if (copyBothBtn) {
+          copyBothBtn.addEventListener("click", function () {
+            const combined = buildShortShareText() + " " + getCleanShortUrl(state.shortId);
+            copyToClipboard(combined, "共有文＋短いリンクをコピーしました！");
+          });
+        }
+
+        if (copyUrlBtn) {
+          copyUrlBtn.addEventListener("click", function () {
+            copyToClipboard(getCleanShortUrl(state.shortId), "短いリンクをコピーしました！");
+          });
+        }
+
+        if (savePngBtn) {
+          savePngBtn.addEventListener("click", downloadCardPng);
+        }
+
+        if (copyImgBtn) {
+          copyImgBtn.addEventListener("click", copyCardImageToClipboard);
+        }
+      }
+
+      function init() {
+        bindEvents();
+        const urlShortId = readShortIdFromLocation();
+        if (urlShortId && restoreFromShortId(urlShortId)) {
+          return;
+        }
+        state.shortId = generateShortId(5);
+        state.seats = shuffleSeatsRandomly(null);
+        recomputeAndRender(true);
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
